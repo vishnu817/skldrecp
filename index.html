@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SK Logistics Consignment Note</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a237e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SKL CNote"><title>SK Logistics Consignment Note</title>
 <style>
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,sans-serif;background:#f1f3fa;color:#1a237e}
 .app{max-width:760px;margin:0 auto;padding:12px}
@@ -38,6 +38,8 @@ button.b{background:#1a237e}
 @media print{@page{size:A5 landscape;margin:6mm}.dt{font-size:8.5px!important;margin:0!important;line-height:1.25}.dt .c{padding:2px 4px!important}.dt img.lg{height:40px!important}.dt svg{height:44px!important}.dt [style*="font-size:22px"]{font-size:15px!important}.dt [style*="font-size:11px"]{font-size:7px!important}.dt .bx{width:20px;height:14px}body{background:#fff}.app>*:not(#note){display:none!important}#note{margin:0!important}.cn{font-size:11px}}
 </style></head><body><div class="app">
 <h1>SK Logistics — Consignment Note</h1>
+<button id="inst" style="display:none;background:#1a237e;margin-bottom:10px" onclick="doInstall()">📲 Install App on this device</button>
+<div id="iosHint" class="ex" style="display:none;margin-bottom:8px">iPhone: tap Share → <b>Add to Home Screen</b> to install.</div>
 <div class="row">
 <div><label>FROM (Sender)</label><textarea id="from" placeholder="Name, address, phone, pincode"></textarea></div>
 <div><label>TO (Receiver)</label><textarea id="to" placeholder="Name, address, phone, pincode"></textarea></div>
@@ -48,7 +50,7 @@ button.b{background:#1a237e}
 <select id="mode" onchange="setProd()"><option>Surface</option><option>Air</option><option>Express</option><option>Express Pr</option></select>
 <select id="pay"><option>Cash</option><option>COD</option><option>Online/UPI</option><option>Credit</option></select>
 <input id="awb" placeholder="AWB no."><input id="wt" placeholder="Weight kg" value="0.5"><input id="pcs" placeholder="Pieces" value="1">
-<input id="cont" placeholder="Contents" value="Documents"><input id="dcity" placeholder="Dest city (auto)"><select id="dtype"><option>DOCUMENT</option><option>NON-DOCUMENT</option></select><input id="prod" type="hidden" value="STD EXP-A"><select id="risk"><option>Owner</option><option>Carrier</option><option value="">(Blank)</option></select><input id="dval" placeholder="Declared value"><input id="chg" placeholder="Charges ₹"><input id="dt" type="datetime-local">
+<input id="cont" list="contList" placeholder="Contents (type to search)" value="Documents" autocomplete="off" onfocus="this.dataset.v=this.value;this.value=''" onblur="contBlur(this)" onchange="contBlur(this)"><datalist id="contList"><option value="Documents"><option value="Books"><option value="Stationery"><option value="Clothes / Garments"><option value="Footwear"><option value="Saree / Dress Material"><option value="Bags / Luggage"><option value="Mobile Phone"><option value="Mobile Accessories"><option value="Laptop / Computer"><option value="Computer Accessories"><option value="Electronics"><option value="Electrical Items"><option value="Home Appliances"><option value="Kitchen Items / Utensils"><option value="Medicines"><option value="Medical Equipment"><option value="Cosmetics / Beauty Products"><option value="Perfume"><option value="Food Items"><option value="Dry Fruits"><option value="Sweets"><option value="Spices / Masala"><option value="Pickles"><option value="Tea / Coffee"><option value="Snacks"><option value="Gift Items"><option value="Toys"><option value="Sports Items"><option value="Jewellery Artificial"><option value="Watches"><option value="Spectacles / Frames"><option value="Handicrafts"><option value="Decorative Items"><option value="Idols / Pooja Items"><option value="Furniture"><option value="Paintings / Frames"><option value="Musical Instruments"><option value="Auto Parts"><option value="Bike / Car Accessories"><option value="Machinery Parts"><option value="Tools / Hardware"><option value="Plastic Items"><option value="Glass Items"><option value="Leather Items"><option value="Textile / Fabric"><option value="Samples"><option value="Certificates / Files"><option value="Courier Packets"><option value="Cartons / Boxes"><option value="Personal Effects"><option value="Household Goods"><option value="Books / Magazines"><option value="Plants / Seeds"><option value="Printed Material"><option value="Cables / Wires"><option value="Batteries"><option value="Others"></datalist><input id="dcity" placeholder="Dest city (auto)"><select id="dtype"><option>DOCUMENT</option><option>NON-DOCUMENT</option></select><input id="prod" type="hidden" value="STD EXP-A"><select id="risk"><option value="">No Risk</option><option>Owner</option><option>Carrier</option></select><input id="dval" placeholder="Declared value"><input id="chg" placeholder="Charges ₹"><input id="dt" type="datetime-local">
 </div>
 <button onclick="make()">Create Consignment Note</button>
 <div id="note"></div>
@@ -123,7 +125,14 @@ async function shareImg(){
   const m=document.getElementById('shmsg');m.textContent='Preparing image…';
   try{
     await loadH2C();
-    const cv=await html2canvas(document.querySelector('#note > div'),{scale:2,backgroundColor:'#ffffff'});
+    const src=document.querySelector('#note > div');
+    const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:760px;background:#fff;padding:8px';
+    const cl=src.cloneNode(true);cl.style.margin='0';cl.style.width='100%';box.appendChild(cl);document.body.appendChild(box);
+    let raw;try{raw=await html2canvas(box,{scale:2,backgroundColor:'#ffffff',windowWidth:1200});}finally{box.remove();}
+    const R=210/148;let W=raw.width,H=raw.height;
+    if(W/H>R)H=Math.round(W/R);else W=Math.round(H*R);
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
+    cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.drawImage(raw,Math.round((W-raw.width)/2),Math.round((H-raw.height)/2));
     const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const name='CNote_'+(LAST?LAST.awb:'SKL')+'.png';
     const file=new File([blob],name,{type:'image/png'});
@@ -150,6 +159,7 @@ function waText(who){
   const url='https://wa.me/'+(num.length===10?'91'+num:'')+'?text='+encodeURIComponent(lines.join('\n'));
   window.open(url,'_blank');
 }
+function contBlur(el){let v=(el.value||'').trim();if(!v||v.toLowerCase()==='others')v=el.dataset.v&&el.dataset.v.toLowerCase()!=='others'&&!v&&el.dataset.v?el.dataset.v:'Documents';el.value=v;document.getElementById('dtype').value=v.toLowerCase()==='documents'?'DOCUMENT':'NON-DOCUMENT';}
 function make(){
   const f=parseBlock(document.getElementById('from').value),t=parseBlock(document.getElementById('to').value);
   const g=id=>document.getElementById(id).value;
@@ -167,4 +177,10 @@ function make(){
   document.getElementById('note').scrollIntoView({behavior:'smooth'});
 }
 setModes();
+let DEF=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEF=e;document.getElementById('inst').style.display='block';});
+window.addEventListener('appinstalled',()=>{DEF=null;document.getElementById('inst').style.display='none';});
+async function doInstall(){if(!DEF)return;DEF.prompt();await DEF.userChoice;DEF=null;document.getElementById('inst').style.display='none';}
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone)document.getElementById('iosHint').style.display='block';
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
